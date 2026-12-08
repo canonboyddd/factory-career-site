@@ -1,0 +1,37 @@
+name: All five sites public indexability audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'qa/all-sites-indexability.mjs'
+      - '.github/workflows/all-sites-indexability.yml'
+permissions:
+  contents: read
+concurrency:
+  group: all-sites-indexability
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [norimono, clipmade, factory, sugutsucool, okazu]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check all published sitemap URLs without JavaScript
+        run: node qa/all-sites-indexability.mjs ${{ matrix.site }}
+        env:
+          AUDIT_DIR: ${{ runner.temp }}/seo-audit
+      - name: Save complete audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: indexability-${{ matrix.site }}
+          path: ${{ runner.temp }}/seo-audit/
+          retention-days: 14
